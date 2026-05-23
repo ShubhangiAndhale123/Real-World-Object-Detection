@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Processed File</title>
+</head>
+<body>
+    <h1>Processed File</h1>
+    {% if filename.endswith(('mp4', 'avi')) %}
+        <video width="600" controls>
+            <source src="{{ url_for('static', filename='processed/' ~ filename) }}" type="video/mp4">
+            Your browser does not support the video tag.
+        </video>
+    {% else %}
+        <img src="{{ url_for('static', filename='processed/' ~ filename) }}" alt="Processed Image" style="max-width:100%; border-radius:10px;">
+    {% endif %}
+    <br>
+    <a href="{{ url_for('index') }}">Upload Another File</a>
+</body>
+</html>

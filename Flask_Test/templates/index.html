@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Object Detection</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        /* Your existing CSS styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            color: #fff;
+            background: linear-gradient(-45deg, #6a11cb, #2575fc, #ff6b6b, #48cae4);
+            background-size: 400% 400%;
+            animation: gradientShift 10s infinite ease-in-out;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            text-align: center;
+            padding: 40px 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        header {
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: #ffdd57;
+            text-shadow: 0 5px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        header p {
+            font-size: 1.4rem;
+            max-width: 700px;
+            color: #f1faee;
+            margin: 0 auto;
+        }
+
+        #upload-form {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        #upload-form input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            font-size: 1rem;
+            border-radius: 10px;
+            border: none;
+            background: rgba(255, 255, 255, 0.3);
+            color: #fff;
+            cursor: pointer;
+            transition: 0.3s;
+            outline: none;
+            backdrop-filter: blur(10px);
+        }
+
+        .upload-btn {
+            width: 100%;
+            padding: 14px;
+            font-size: 1.2rem;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            transition: 0.3s;
+            color: #fff;
+            font-weight: 600;
+            background: linear-gradient(45deg, #ff6b6b, #ffdd57);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .upload-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            max-width: 400px;
+            width: 100%;
+            margin-bottom: 30px;
+        }
+
+        .action-buttons button {
+            flex: 1;
+            padding: 14px;
+            font-size: 1.2rem;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            transition: 0.3s;
+            color: #fff;
+            font-weight: 600;
+            background: linear-gradient(45deg, #48cae4, #6a11cb);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .action-buttons button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        #detection-box, #scanning-result {
+            width: 100%;
+            max-width: 500px;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            color: #fff;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            font-size: 1.3rem;
+            margin: 15px 0;
+            animation: fadeIn 1s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 768px) {
+            header h1 { font-size: 2.8rem; }
+            header p { font-size: 1.2rem; }
+            .action-buttons { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Object Detection</h1>
+        <p>Upload an image or video, or use your camera to scan objects in real time!</p>
+    </header>
+
+    <form id="upload-form" action="/upload" method="post" enctype="multipart/form-data">
+        <input type="file" name="file" accept="image/,video/" aria-label="Upload image or video file">
+        <button type="submit" class="upload-btn">Upload</button>
+    </form>
+
+     <!--<button id="start-webcam">Start Webcam</button>-->
+
+
+    <div class="action-buttons">
+        <button id="start-scan" onclick="startScanning()" aria-label="Start scanning object">Start Scanning</button>
+        <button id="open-camera" onclick="openCamera()" aria-label="Open camera for live scan">Open Camera</button>
+        <button id="video-scanning" onclick="videoScanning()" aria-label="Start video scanning for object">video Scanning</button>
+        <button id="exit" onclick="exitPage()" aria-label="Exit page">Exit</button>
+    </div>
+
+<!--    <div id="detection-box">-->
+<!--        <img id="detected-image" src="" alt="Detected Objects" style="display:none; max-width:100%; border-radius:10px;">-->
+<!--    </div>-->
+
+    <div id="detection-box">
+        {% if file_url %}
+            {% if file_url.endswith(('.mp4', '.avi')) %}
+                <video controls style="max-width:100%; border-radius:10px;">
+                    <source src="{{ file_url }}" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+            {% else %}
+                <img src="{{ file_url }}" alt="Uploaded File" style="max-width:100%; border-radius:10px;">
+            {% endif %}
+        {% else %}
+            <p>No recent uploads.</p>
+        {% endif %}
+    </div>
+
+     <div id="webcam-container" style="display:none;">
+        <h2>Webcam Feed:</h2>
+        <img id="webcam-feed" src="{{ url_for('video_feed') }}" alt="Webcam Feed">
+    </div>
+
+    <script>
+        function startScanning() {
+            fetch('/start_scanning', { method: 'POST' })
+            .then(response => response.json())
+            .then(data => {
+                alert(data.message);
+                fetchDetectionResults();
+            })
+            .catch(error => console.error('Error:', error));
+        }
+
+
+        function fetchDetectionResults() {
+        fetch('/get_detection_results')
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('No processed image available');
+            }
+            return response.blob();
+        })
+        .then(blob => {
+            let imgURL = URL.createObjectURL(blob);
+            let detectionBox = document.getElementById('detection-box');
+            detectionBox.innerHTML = `<img src="${imgURL}" alt="Detected Objects" style="max-width: 100%; border-radius: 10px;">`;
+        })
+        .catch(error => {
+            document.getElementById('detection-box').innerHTML = "<strong>No objects detected.</strong>";
+            console.error('Error:', error);
+        });
+    }
+
+        document.getElementById('open-camera').addEventListener('click', function() {
+            document.getElementById('webcam-container').style.display = 'block';
+        });
+
+        function exitPage() {
+    if (confirm("Are you sure you want to exit?")) {
+        window.open('', '_self').close();
+    }
+}
+
+        function performActionsAndClose() {
+    // Perform your desired actions here
+    // ...
+
+    // Attempt to close the current window
+    window.open('', '_self').close();
+}
+
+    </script>
+    
+    <script src="script.js"></script> 
+
+
+</body>
+</html>
